@@ -14,7 +14,7 @@ from mongoengine.connection import get_db
 from command_service.adapters.outbound.mongo_adapter import MongoAdapter
 from command_service.adapters.outbound.odm_adapter import OdmAdapter
 from command_service.dto import AppearanceDTO, PlayerFilterCriteria, SearchQueryDTO
-from tests.test_web import WebFlowTests
+from tests import test_web  # модуль, а не клас: інакше unittest запустить WebFlowTests ще раз
 
 
 def connect_mock_odm():
@@ -23,7 +23,7 @@ def connect_mock_odm():
     return get_db()
 
 
-class OdmWebFlowTests(WebFlowTests):
+class OdmWebFlowTests(test_web.WebFlowTests):
     """Ті самі сценарії, що й для pymongo, але репозиторій — OdmAdapter."""
 
     def make_db(self):
