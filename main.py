@@ -6,9 +6,12 @@ from command_service.adapters.inbound.controllers import (
 )
 from command_service.adapters.outbound.elastic_adapter import ElasticsearchAdapter
 from command_service.adapters.outbound.kafka_adapter import KafkaPublisherAdapter
-from command_service.adapters.outbound.mongo_adapter import MongoAdapter
 from command_service.adapters.outbound.neo4j_adapter import Neo4jAdapter
 from command_service.adapters.outbound.redis_adapter import RedisAdapter
+from command_service.adapters.outbound.repository_factory import (
+    create_repository,
+    get_backend_name,
+)
 from command_service.application.services import (
     AnalyticsService,
     AppearanceService,
@@ -18,16 +21,15 @@ from command_service.application.services import (
     ScoutingService,
     TelemetryService,
 )
-from command_service.config import create_mongo_client, get_database
 from command_service.dto import PlayerFilterCriteria
 
 
 def main() -> None:
     print("--- 1. Ініціалізація інфраструктури (Dependency Injection) ---")
-    mongo_client = create_mongo_client()
+    # Етап 17: REPOSITORY_BACKEND=pymongo (MongoAdapter) або odm (OdmAdapter, MongoEngine)
+    print("Репозиторій:", get_backend_name())
+    mongo_adapter, close_repository = create_repository()
     try:
-        db = get_database(mongo_client)
-        mongo_adapter = MongoAdapter(db)
 
         # Заглушки суміжних підсистем (заплановані на наступні етапи)
         neo4j_db = Neo4jAdapter()
@@ -157,8 +159,8 @@ def main() -> None:
             ],
         )
     finally:
-        mongo_client.close()
-        print("\n--- Клієнт MongoDB закрито ---")
+        close_repository()
+        print("\n--- Підключення до MongoDB закрито ---")
 
 
 if __name__ == "__main__":

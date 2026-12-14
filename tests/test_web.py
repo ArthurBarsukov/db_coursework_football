@@ -13,8 +13,14 @@ from web_app import create_app
 
 
 class WebFlowTests(unittest.TestCase):
+    def make_db(self):
+        return mongomock.MongoClient().football_scouting
+
+    def make_repository(self):
+        return MongoAdapter(self.db)
+
     def setUp(self):
-        self.db = mongomock.MongoClient().football_scouting
+        self.db = self.make_db()
         self.db.players.insert_many([
             {"player_id": i, "name": "A.* literal" if i == 1 else f"Player {i:02}",
              "position": "Attack" if i <= 24 else "Defender",
@@ -26,7 +32,7 @@ class WebFlowTests(unittest.TestCase):
         ])
         self.db.clubs.insert_one({"club_id": 398, "club_name": "Lazio"})
         self.db.competitions.insert_one({"competition_id": "IT1", "competition_name": "Serie A"})
-        self.repository = MongoAdapter(self.db)
+        self.repository = self.make_repository()
         self.app = create_app(self.repository)
         self.client = self.app.test_client()
 

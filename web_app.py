@@ -9,12 +9,12 @@ from flask import Flask, jsonify, render_template, request
 from flask.json.provider import DefaultJSONProvider
 
 from command_service.adapters.inbound.controllers import PlayerQueryController
-from command_service.adapters.outbound.mongo_adapter import MongoAdapter
+from command_service.adapters.outbound.repository_factory import create_repository
 from command_service.adapters.outbound.neo4j_adapter import Neo4jAdapter
 from command_service.application.services import (
     AppearanceService, PlayerFacade, PlayerProfileService, ScoutingService,
 )
-from command_service.config import MongoSettings, create_mongo_client, get_database
+from command_service.config import MongoSettings
 from command_service.dto import PlayerFilterCriteria
 
 
@@ -42,9 +42,9 @@ def create_app(repository=None):
     app.json.ensure_ascii = False
     if repository is None:
         settings = replace(MongoSettings.from_env(), server_selection_timeout_ms=3000)
-        client = create_mongo_client(settings)
-        atexit.register(client.close)
-        repository = MongoAdapter(get_database(client, settings))
+        # Етап 17: pymongo або ODM залежно від REPOSITORY_BACKEND
+        repository, close_repository = create_repository(settings)
+        atexit.register(close_repository)
     controller = build_controller(repository)
 
     def respond(result):
