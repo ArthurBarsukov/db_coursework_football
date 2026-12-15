@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Журнал подій · Football Scouting</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/logs.css">
+  <script defer src="/static/logs.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="badge">FS</span> FOOTBALL SCOUTING</a>
+  <a class="secondary" href="/" target="_blank" rel="noopener">Каталог ↗</a>
+</header>
+<main>
+  <p class="eyebrow">МОНІТОРИНГ ВЕБСЕРВІСУ</p>
+  <div class="section-title"><h1>Журнал подій</h1><span id="connection" role="status">Підключення…</span></div>
+  <section class="results">
+    <div class="controls">
+      <label>Пошук у журналі<input type="search" id="query" placeholder="Повідомлення, час або код HTTP"></label>
+      <label>Показувати<select id="filter"><option value="">Усі рівні</option>
+        {% for level in levels %}<option>{{ level }}</option>{% endfor %}
+      </select></label>
+      <label>Поріг запису сервера<select id="threshold" disabled>
+        {% for level in levels %}<option>{{ level }}</option>{% endfor %}
+      </select></label>
+      <button id="pause" class="secondary">Призупинити</button>
+    </div>
+    <p id="feedback" role="alert" hidden></p>
+    <div class="summary"><span id="count"></span><span>Нові події зверху · місцевий час</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Час</th><th>Рівень</th><th>Подія</th><th>HTTP</th><th>Час, мс</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+    <p id="empty">Очікуємо на події…</p>
+  </section>
+  <p class="hint">Поріг запису діє для всіх вікон. Зберігаються останні 500 подій до перезапуску сервера. Пауза зупиняє лише оновлення таблиці.</p>
+</main>
+</body>
+</html>

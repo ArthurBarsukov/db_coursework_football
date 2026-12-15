@@ -47,6 +47,8 @@ class WebFlowTests(unittest.TestCase):
     def test_pagination_stable_with_equal_sort_values(self):
         first = self.client.get("/api/players?position=Attack").json
         second = self.client.get("/api/players?position=Attack&offset=20").json
+        self.assertEqual(first["pagination"]["total"], 24)
+        self.assertEqual(second["pagination"]["total"], 24)
         self.assertTrue(first["pagination"]["has_more"])
         self.assertFalse(second["pagination"]["has_more"])
         self.assertEqual([p["player_id"] for p in first["data"] + second["data"]], list(range(1, 25)))
@@ -55,6 +57,15 @@ class WebFlowTests(unittest.TestCase):
     def test_name_search_is_case_insensitive_and_literal(self):
         result = self.client.get("/api/players", query_string={"name": "a.*"}).json
         self.assertEqual([p["player_id"] for p in result["data"]], [1])
+
+    def test_preferred_foot_options_and_filter(self):
+        page = self.client.get("/").text
+        for i, (foot, label) in enumerate([("left", "Ліва"), ("right", "Права"), ("both", "Обидві")], 1):
+            self.assertIn(f'<option value="{foot}">{label}</option>', page)
+            self.db.players.update_one({"player_id": i}, {"$set": {"foot": foot}})
+        for i, foot in enumerate(("left", "right", "both"), 1):
+            result = self.client.get("/api/players", query_string={"foot": foot}).json
+            self.assertEqual([p["player_id"] for p in result["data"]], [i])
 
     def test_price_filter_excludes_null(self):
         result = self.client.get("/api/players?max_market_value_eur=1000&limit=100").json
@@ -74,6 +85,19 @@ class WebFlowTests(unittest.TestCase):
         self.assertEqual(dossier["club"]["club_name"], "Lazio")
         self.assertEqual(dossier["competitions"]["IT1"]["competition_name"], "Serie A")
         self.assertIn("tactical_analogs_unavailable", dossier["warnings"])
+
+    def test_missing_filters_and_country(self):
+        self.db.players.update_one({"player_id": 1}, {"$set": {
+            "citizenship": "Ukraine", "position": "Missing", "foot": None}})
+        self.db.players.update_one({"player_id": 2}, {"$set": {"foot": "left"}})
+        page = self.client.get("/").text
+        self.assertIn('<option value="Ukraine">', page)
+        self.assertEqual(page.count('<option value="Missing">'), 2)
+        for query, total in [("citizenship=ukraine", 1), ("position=Missing", 1),
+                             ("foot=Missing", 26), ("citizenship=", 27)]:
+            with self.subTest(query=query):
+                result = self.client.get("/api/players?" + query)
+                self.assertEqual(result.json["pagination"]["total"], total)
 
     def test_invalid_input(self):
         for query in ("limit=201", "offset=-1", "limit=1.5", "min_market_value_eur=nan",

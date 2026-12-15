@@ -169,7 +169,8 @@ class OdmAdapter(
     # Багатокритеріальна фільтрація (Категорія 2)
     # ------------------------------------------------------------------
 
-    def filter_players(self, criteria: PlayerFilterCriteria) -> list[PlayerDTO]:
+    @staticmethod
+    def _player_conditions(criteria: PlayerFilterCriteria) -> dict[str, Any]:
         conditions: dict[str, Any] = {}
 
         if criteria.name:
@@ -179,7 +180,7 @@ class OdmAdapter(
         if criteria.sub_position is not None:
             conditions["sub_position"] = criteria.sub_position
         if criteria.foot is not None:
-            conditions["foot"] = criteria.foot
+            conditions["foot"] = None if criteria.foot == "Missing" else criteria.foot
         if criteria.citizenship is not None:
             conditions["citizenship"] = criteria.citizenship
         if criteria.current_club_id is not None:
@@ -209,7 +210,17 @@ class OdmAdapter(
             elem_match["performance_score__gte"] = float(criteria.min_match_score)
         if elem_match:
             conditions["appearances__match"] = elem_match
+        return conditions
 
+    def list_citizenships(self) -> list[str]:
+        return sorted(value for value in self._read(Player).distinct("citizenship")
+                      if isinstance(value, str) and value.strip())
+
+    def count_players(self, criteria: PlayerFilterCriteria) -> int:
+        return self._read(Player).filter(**self._player_conditions(criteria)).count()
+
+    def filter_players(self, criteria: PlayerFilterCriteria) -> list[PlayerDTO]:
+        conditions = self._player_conditions(criteria)
         sort_field = criteria.sort_by if criteria.sort_by in ALLOWED_SORT_FIELDS else "market_value_eur"
         sort_prefix = "+" if criteria.sort_order == 1 else "-"
         safe_limit = min(max(1, int(criteria.limit)), 200)
