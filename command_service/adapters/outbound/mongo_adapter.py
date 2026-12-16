@@ -180,7 +180,8 @@ class MongoAdapter(
     # Багатокритеріальна фільтрація (Категорія 2)
     # ------------------------------------------------------------------
 
-    def filter_players(self, criteria: PlayerFilterCriteria) -> list[PlayerDTO]:
+    @staticmethod
+    def _player_query(criteria: PlayerFilterCriteria) -> dict[str, Any]:
         query: dict[str, Any] = {}
 
         if criteria.name:
@@ -191,7 +192,7 @@ class MongoAdapter(
         if criteria.sub_position is not None:
             query["sub_position"] = criteria.sub_position
         if criteria.foot is not None:
-            query["foot"] = criteria.foot
+            query["foot"] = None if criteria.foot == "Missing" else criteria.foot
         if criteria.citizenship is not None:
             query["citizenship"] = criteria.citizenship
         if criteria.current_club_id is not None:
@@ -230,7 +231,17 @@ class MongoAdapter(
             }
         if elem_match:
             query["appearances"] = {"$elemMatch": elem_match}
+        return query
 
+    def list_citizenships(self) -> list[str]:
+        return sorted(value for value in self._players_read.distinct("citizenship")
+                      if isinstance(value, str) and value.strip())
+
+    def count_players(self, criteria: PlayerFilterCriteria) -> int:
+        return self._players_read.count_documents(self._player_query(criteria))
+
+    def filter_players(self, criteria: PlayerFilterCriteria) -> list[PlayerDTO]:
+        query = self._player_query(criteria)
         sort_field = (
             criteria.sort_by
             if criteria.sort_by in ALLOWED_SORT_FIELDS

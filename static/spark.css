@@ -1,0 +1,11 @@
+/* Доповнення до app.css (стиль каталогу) для сторінки Spark */
+.stage{font-size:12px}
+.kpis{padding:0 24px}
+.kpis .metrics{margin:0 0 6px}
+.section-pad{padding:0 24px;margin-top:22px}
+th.num,td.num{text-align:right;white-space:nowrap}
+pre#error{margin:0 24px 18px;padding:12px;border-radius:6px;background:#fff2e5;color:#853607;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow:auto;max-height:320px}
+tfoot td{font-weight:700;background:#f5f8f3;border-bottom:0}
+.metric strong.small{font-size:15px;line-height:25px}
+.bar{display:inline-block;vertical-align:middle;height:8px;margin-left:8px;border-radius:4px;background:#588d68}
+@media(max-width:720px){.kpis{padding:0 16px}.section-pad{padding-left:16px;padding-right:16px}}

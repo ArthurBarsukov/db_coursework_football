@@ -40,7 +40,9 @@ services:
     container_name: mongos
     command: mongos --configdb cfgRS/cfg-1:27019 --port 27017 --bind_ip_all
     ports:
-      - "27017:27017"
+      # На хості mongos доступний на 27021, щоб не конфліктувати з replica set rs0
+      # (mongo1 публікує 27017). Усередині мережі mongo-sharded-net порт лишається 27017.
+      - "27021:27017"
     depends_on:
       - cfg-1
       - shard-1

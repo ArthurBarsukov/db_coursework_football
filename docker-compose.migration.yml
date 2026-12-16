@@ -1,0 +1,62 @@
+# Етап 16. Новий (цільовий) сервер MongoDB для демонстрації міграції.
+# Окремий проєкт Docker Compose, тому не заважає основному replica set rs0
+# (порти 27017-27019) і не видаляє його контейнери.
+#
+# Запуск:   docker compose -f docker-compose.migration.yml up -d
+# Зупинка:  docker compose -f docker-compose.migration.yml down
+# Підключення з Windows: mongodb://localhost:27020/?directConnection=true
+
+name: football-migration
+
+services:
+  mongo-new:
+    image: mongo:7.0
+    container_name: mongo-new
+    command:
+      [
+        "mongod",
+        "--replSet", "rsnew",
+        "--port", "27020",
+        "--bind_ip_all",
+        "--wiredTigerCacheSizeGB", "0.5"
+      ]
+    ports:
+      - "27020:27020"
+    volumes:
+      - mongo_new_data:/data/db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27020", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  mongo-new-init:
+    image: mongo:7.0
+    container_name: mongo-new-init
+    depends_on:
+      mongo-new:
+        condition: service_healthy
+    restart: "no"
+    entrypoint:
+      - bash
+      - -c
+      - |
+        mongosh --host mongo-new:27020 --eval '
+        try {
+          const status = rs.status();
+          if (status.ok === 1) {
+            print("Replica set rsnew already initialized.");
+          }
+        } catch (e) {
+          print("Initializing replica set rsnew...");
+          rs.initiate({
+            _id: "rsnew",
+            members: [{ _id: 0, host: "mongo-new:27020" }]
+          });
+        }
+        '
+
+volumes:
+  mongo_new_data:

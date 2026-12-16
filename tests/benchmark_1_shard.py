@@ -8,7 +8,8 @@ from bson import json_util
 from pymongo import MongoClient
 
 # ================= НАЛАШТУВАННЯ БЕНЧМАРКУ (1 ШАРД) =================
-MONGO_URI = "mongodb://localhost:27017"
+# mongos на хості опубліковано на 27021 (27017 займає replica set rs0)
+MONGO_URI = "mongodb://localhost:27021"
 DB_NAME = "football_db"
 COLLECTION_NAME = "players"
 EXPECTED_SHARDS = 1

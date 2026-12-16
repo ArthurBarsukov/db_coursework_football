@@ -12,7 +12,7 @@ let offset = 0, busy = false, hasMore = false, listAbort, detailAbort;
 const limit = 20;
 const number = new Intl.NumberFormat('uk-UA');
 const money = new Intl.NumberFormat('uk-UA', {style:'currency',currency:'EUR',maximumFractionDigits:0});
-const positions = {Attack:'Нападник',Midfield:'Півзахисник',Defender:'Захисник',Goalkeeper:'Воротар'};
+const positions = {Attack:'Нападник',Midfield:'Півзахисник',Defender:'Захисник',Goalkeeper:'Воротар',Missing:'Не вказано'};
 const feet = {left:'ліва',right:'права',both:'обидві'};
 const show = value => value == null || value === '' ? '—' : String(value);
 function node(tag, value, cls) { const element = document.createElement(tag); if(value !== undefined) element.textContent = show(value); if(cls) element.className=cls; return element; }
@@ -20,11 +20,14 @@ function cell(row, value) { const td=node('td',value); row.append(td); return td
 async function request(url, signal) {
   const response = await fetch(url, {signal});
   const data = await response.json();
-  if(!response.ok || data.status !== 'success') throw new Error(data.message || 'Не вдалося завантажити дані.');
+  if(!response.ok || data.status !== 'success') throw Object.assign(new Error(data.message || 'Не вдалося завантажити дані.'), {field:data.field});
   return data;
 }
 function buttons(){previous.disabled=busy||offset===0;next.disabled=busy||!hasMore||offset+limit>100000;}
 async function load() {
+  const warning = document.querySelector('#filter-error');
+  warning.hidden = true;
+  form.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
   if(listAbort) listAbort.abort();
   const abort = new AbortController(); listAbort=abort;
   busy=true;hasMore=false;buttons();rows.replaceChildren();retry.hidden=true;
@@ -44,8 +47,24 @@ async function load() {
       const button=node('button','Досьє ↗','open');button.setAttribute('aria-label',`Відкрити досьє: ${p.name}`);button.addEventListener('click',()=>openPlayer(p.player_id));cell(tr).append(button);rows.append(tr);
     }
     hasMore=result.pagination.has_more;
-    statusText.textContent=result.count?`Показано ${offset+1}–${offset+result.count} · Відкрийте досьє для перегляду виступів.`:'Гравців не знайдено. Змініть параметри або скиньте фільтри.';
-  } catch(error){if(error.name==='AbortError')return;statusText.textContent=error.message;statusText.className='error';retry.hidden=false;}
+    const total = result.pagination.total;
+    const suffix = total == null ? '' : ' із ' + number.format(total);
+    statusText.textContent=result.count?`Показано ${offset+1}–${offset+result.count}${suffix} · Відкрийте досьє для перегляду виступів.`:'Гравців не знайдено. Змініть параметри або скиньте фільтри.';
+  } catch(error){
+    if(error.name==='AbortError') return;
+    const field = error.field && form.elements.namedItem(error.field);
+    if(field){
+      warning.textContent=error.message;
+      warning.hidden=false;
+      field.setAttribute('aria-invalid','true');
+      field.focus();
+      statusText.textContent='Виправте параметри пошуку.';
+    } else {
+      statusText.textContent=error.message;
+      retry.hidden=false;
+    }
+    statusText.className='error';
+  }
   finally {if(listAbort===abort){busy=false;buttons();document.querySelector('.results').setAttribute('aria-busy','false');}}
 }
 async function openPlayer(id, appearanceOffset=0){

@@ -2,14 +2,15 @@
 Крок 6: перевірка коректності результату Spark.
 
 Порівнює підсумок з results/spark_result.json (map-reduce по шардах)
-з агрегацією MongoDB, виконаною через mongos над усією колекцією.
+з агрегацією MongoDB, виконаною через mongos над усією колекцією з тими самими
+параметрами (країна й діапазон вартості беруться з самого файлу результату).
 
 Критерії збігу по кожній позиції:
     players, goals, matches - точний збіг;
     avg_score, goals_per_match - збіг з похибкою 1e-9.
 Додатково: збігається набір позицій і загальна кількість документів.
 
-Запуск (усередині контейнера spark):
+Запуск (усередині контейнера spark) - після запуску запиту на сторінці:
     python /app/verify.py
 Код завершення: 0 - усе збіглося, 1 - є розбіжності.
 """
@@ -38,7 +39,25 @@ POSITION_EXPR = {
     }
 }
 
-PIPELINE = [
+def match_stage(params: dict) -> dict:
+    """Той самий фільтр, що й у spark_job.build_pipeline (межі включно)."""
+    match = {}
+    if params.get("country"):
+        match["citizenship"] = params["country"]
+    lo, hi = params.get("min_value"), params.get("max_value")
+    if lo is not None or hi is not None:
+        cond = {"$gte": lo if lo is not None else 0}
+        if hi is not None:
+            cond["$lte"] = hi
+        match["market_value_eur"] = cond
+    return match
+
+
+def build_pipeline(params: dict) -> list:
+    return ([{"$match": match_stage(params)}] if match_stage(params) else []) + GROUP_PIPELINE
+
+
+GROUP_PIPELINE = [
     {
         "$group": {
             "_id": POSITION_EXPR,
@@ -59,10 +78,10 @@ def close(a, b) -> bool:
     return math.isclose(a, b, rel_tol=0.0, abs_tol=TOLERANCE)
 
 
-def mongo_reference(collection) -> dict:
+def mongo_reference(collection, params: dict) -> dict:
     """Еталонний результат: агрегація через mongos."""
     reference = {}
-    for doc in collection.aggregate(PIPELINE):
+    for doc in collection.aggregate(build_pipeline(params)):
         goals, matches = doc["goals"], doc["matches"]
         reference[doc["_id"]] = {
             "players": doc["players"],
@@ -77,13 +96,18 @@ def mongo_reference(collection) -> dict:
 def main() -> int:
     with open(RESULT_PATH, encoding="utf-8") as f:
         spark_result = json.load(f)
+    if spark_result.get("version") != 4:
+        print("Файл результату має старий формат. Спочатку запустіть запит на сторінці Spark.")
+        return 1
+    params = spark_result["params"]
+    print(f"Параметри запиту: {params}")
     spark_rows = {row["position"]: row for row in spark_result["final"]}
 
     client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=15000)
     try:
         collection = client[DB_NAME][COLLECTION_NAME]
-        mongo_rows = mongo_reference(collection)
-        total_docs = collection.count_documents({})
+        mongo_rows = mongo_reference(collection, params)
+        total_docs = collection.count_documents(match_stage(params))
     finally:
         client.close()
 
@@ -122,11 +146,11 @@ def main() -> int:
     # 3. Загальна кількість документів
     spark_total = sum(row["players"] for row in spark_result["final"])
     shards_total = sum(sh["docs"] for sh in spark_result["shards"])
-    print(f"\nДокументів: Spark (підсумок) = {spark_total}, "
+    print(f"\nГравців: Spark (підсумок) = {spark_total}, "
           f"Spark (сума шардів) = {shards_total}, MongoDB через mongos = {total_docs}")
     if not (spark_total == shards_total == total_docs):
         errors += 1
-        print("РОЗБІЖНІСТЬ у загальній кількості документів")
+        print("РОЗБІЖНІСТЬ у загальній кількості гравців")
 
     print("\nПЕРЕВІРКУ ПРОЙДЕНО: результат Spark збігається з MongoDB."
           if errors == 0 else f"\nПЕРЕВІРКУ НЕ ПРОЙДЕНО: розбіжностей - {errors}.")
