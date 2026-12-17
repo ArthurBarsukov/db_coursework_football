@@ -12,6 +12,7 @@ from command_service.adapters.outbound.repository_factory import (
     create_repository,
     get_backend_name,
 )
+from command_service.application.dossier_cache import DossierCache
 from command_service.application.services import (
     AnalyticsService,
     AppearanceService,
@@ -33,7 +34,8 @@ def main() -> None:
 
         # Заглушки суміжних підсистем (заплановані на наступні етапи)
         neo4j_db = Neo4jAdapter()
-        redis_cache = RedisAdapter()
+        redis_cache = RedisAdapter.from_env()          # None, якщо REDIS_URL не задано
+        dossier_cache = DossierCache(redis_cache)
         elastic_search = ElasticsearchAdapter()
         kafka_queue = KafkaPublisherAdapter()
         _ = (redis_cache, elastic_search, kafka_queue)
@@ -43,7 +45,9 @@ def main() -> None:
             repository=mongo_adapter,
             telemetry_repository=mongo_adapter,
         )
-        appearance_service = AppearanceService(repository=mongo_adapter)
+        appearance_service = AppearanceService(
+            repository=mongo_adapter, on_saved=dossier_cache.invalidate_player
+        )
         scouting_service = ScoutingService(graph_repository=neo4j_db)
         reference_service = ReferenceService(reference_repository=mongo_adapter)
         analytics_service = AnalyticsService(

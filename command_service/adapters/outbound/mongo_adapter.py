@@ -240,7 +240,7 @@ class MongoAdapter(
     def count_players(self, criteria: PlayerFilterCriteria) -> int:
         return self._players_read.count_documents(self._player_query(criteria))
 
-    def filter_players(self, criteria: PlayerFilterCriteria) -> list[PlayerDTO]:
+    def filter_players(self, criteria: PlayerFilterCriteria, *, max_limit: int = 200) -> list[PlayerDTO]:
         query = self._player_query(criteria)
         sort_field = (
             criteria.sort_by
@@ -248,10 +248,12 @@ class MongoAdapter(
             else "market_value_eur"
         )
         sort_direction = 1 if criteria.sort_order == 1 else -1
-        safe_limit = min(max(1, int(criteria.limit)), 200)
+        safe_limit = min(max(1, int(criteria.limit)), max_limit)
 
         cursor = (
-            self._players_read.find(query, {"_id": 0, "appearances": 0})
+            # allow_partial_results: якщо один шард повністю недоступний, mongos повертає
+            # гравців з решти шардів замість помилки (на звичайному replica set ігнорується).
+            self._players_read.find(query, {"_id": 0, "appearances": 0}, allow_partial_results=True)
             .sort([(sort_field, sort_direction), ("player_id", 1)])
             .skip(max(0, int(criteria.offset)))
             .limit(safe_limit)

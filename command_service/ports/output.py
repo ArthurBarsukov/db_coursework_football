@@ -92,11 +92,17 @@ class TelemetryRepositoryPort(Protocol):
 
 
 class GraphRepositoryPort(Protocol):
-    """Порт графової БД (Neo4j) для тактичних аналогів та зв'язків складу."""
+    """Порт графової БД (Neo4j): тактичні аналоги, партнери по клубах, шлях між гравцями, склад клубу."""
 
     def find_tactical_analogs(
         self, player_id: int, limit: int = 5
     ) -> list[PlayerDTO]:
+        ...
+
+    def find_teammates(self, player_id: int, limit: int = 10) -> list[dict]:
+        ...
+
+    def shortest_path(self, player_a: int, player_b: int) -> list[dict] | None:
         ...
 
     def get_club_with_roster(self, club_id: int) -> ClubDTO | None:
@@ -104,14 +110,40 @@ class GraphRepositoryPort(Protocol):
 
 
 class CacheStorePort(Protocol):
-    """Порт кешування скаутських досьє (Redis)."""
+    """Порт кешу в оперативній пам'яті (Redis): готові відповіді досьє гравців."""
 
-    def get_cached_dossier(self, player_id: int) -> dict | None:
+    def get_dossier(self, player_id: int, variant: str) -> str | None:
         ...
 
-    def set_cached_dossier(
-        self, player_id: int, data: dict, ttl_seconds: int = 300
+    def set_dossier(
+        self, player_id: int, variant: str, payload: str, ttl_seconds: int
     ) -> None:
+        ...
+
+    def invalidate_player(self, player_id: int) -> int:
+        """Видаляє всі закешовані варіанти досьє гравця; повертає кількість."""
+        ...
+
+    def clear(self) -> int:
+        ...
+
+    def acquire_lock(self, player_id: int, variant: str, ttl_ms: int = 5000) -> str | None:
+        ...
+
+    def release_lock(self, player_id: int, variant: str, token: str) -> None:
+        ...
+
+    def get_ttl(self) -> int | None:
+        ...
+
+    def set_ttl(self, seconds: int) -> None:
+        ...
+
+    def record(self, outcome: str) -> None:
+        """outcome: 'hit' або 'miss'."""
+        ...
+
+    def stats(self) -> dict:
         ...
 
 
@@ -119,6 +151,19 @@ class SearchIndexPort(Protocol):
     """Порт повнотекстового нечіткого пошуку (Elasticsearch)."""
 
     def search_by_text(self, query: str, limit: int = 10) -> list[PlayerDTO]:
+        ...
+
+    def search(self, criteria):
+        """Пошук гравців за іменем із фільтрами каталогу. Піднімає SearchUnavailable, коли індекс недоступний."""
+        ...
+
+    def ensure_index(self, recreate: bool = False) -> bool:
+        ...
+
+    def bulk_index(self, documents, *, chunk_size: int = 2000, progress=None) -> tuple[int, int]:
+        ...
+
+    def status(self) -> dict:
         ...
 
 

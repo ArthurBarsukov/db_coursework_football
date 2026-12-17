@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Кластер · Football Scouting{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='cluster.css') }}">
+  <script defer src="{{ url_for('static', filename='cluster.js') }}"></script>{% endblock %}
+{% block content %}
+  <section class="intro"><p class="eyebrow">РОЗГОРТАННЯ</p><h1>Кластер MongoDB.</h1><p>Кожен шард — це replica set із трьох вузлів: один PRIMARY приймає запис, два SECONDARY тримають копії й обслуговують читання. Каталог і ETL працюють через єдиний mongos.</p></section>
+  <section class="results" aria-label="Стан кластера">
+    <div class="results-head"><div><p class="eyebrow">СТАН</p><h2>Шарди та репліки</h2></div><button class="secondary" id="refresh" type="button">Оновити</button></div>
+    <p id="cluster-status" role="status" aria-live="polite">Завантаження…</p>
+    <div id="cluster" hidden>
+      <div class="kpis"><div class="metrics">
+        <div class="metric"><strong id="cMode">—</strong><span>Режим</span></div>
+        <div class="metric"><strong id="cShards">—</strong><span>Шардів</span></div>
+        <div class="metric"><strong id="cDocs">—</strong><span>Гравців у колекції</span></div>
+        <div class="metric"><strong id="cKey" class="small">—</strong><span>Ключ шардування</span></div>
+      </div></div>
+      <div id="shardCards" class="shard-grid"></div>
+    </div>
+    <p class="source">Дані читаються на льоту: listShards, $collStats та hello на кожному вузлі. Нічого не змінюється.</p>
+  </section>
+  <section class="results" aria-label="Кеш Redis">
+    <div class="results-head"><div><p class="eyebrow">КЕШ</p><h2>Redis: досьє гравців в оперативній пам'яті</h2></div></div>
+    <div class="cache-body">
+    <p>Коли хтось відкриває досьє гравця, готова відповідь на кілька секунд зберігається в Redis. Усі, хто відкриє того самого гравця протягом цього часу, отримають її з пам'яті, не звертаючись до MongoDB. Новий виступ гравця скидає його кеш.</p>
+    <p id="cache-status" role="status" aria-live="polite">Завантаження…</p>
+    <div id="cache-box" hidden>
+      <div class="metrics">
+        <div class="metric"><strong id="kTtl">—</strong><span>TTL, с</span></div>
+        <div class="metric"><strong id="kHits">—</strong><span>З кешу</span></div>
+        <div class="metric"><strong id="kMiss">—</strong><span>З бази</span></div>
+        <div class="metric"><strong id="kRate">—</strong><span>Частка з кешу</span></div>
+        <div class="metric"><strong id="kKeys">—</strong><span>Гравців у кеші</span></div>
+      </div>
+      <form id="cache-form" class="cache-form">
+        <label>Час життя запису (TTL), секунд
+          <input id="ttl" type="number" min="0" max="3600" step="1" inputmode="numeric" required></label>
+        <button type="submit" class="secondary">Застосувати</button>
+        <button type="button" class="secondary" id="cache-clear">Очистити кеш</button>
+        <button type="button" class="secondary" id="cache-reset">Скинути лічильники</button>
+      </form>
+      <p class="cache-hint">TTL 0 вимикає кеш. Налаштування зберігається в Redis і діє для всіх користувачів одразу.</p>
+    </div>
+    </div>
+  </section>
+  <section class="results" aria-label="Граф Neo4j">
+    <div class="results-head"><div><p class="eyebrow">ГРАФ</p><h2>Neo4j: зв'язки гравців, клубів і турнірів</h2></div></div>
+    <div class="cache-body">
+    <p>У графі гравець з'єднаний з клубами й турнірами, за які грав, а також із п'ятьма найближчими за рейтингом гравцями тієї самої позиції й робочої ноги (тактичні аналоги). Звідси беруться «Тактичні аналоги» та «Партнери по клубах» у досьє. Якщо Neo4j недоступний, досьє показується без них. Основні дані завжди в MongoDB, граф можна перебудувати з нього.</p>
+    <p id="graph-status" role="status" aria-live="polite">Завантаження…</p>
+    <div id="graph-box" hidden>
+      <div class="metrics">
+        <div class="metric"><strong id="gPlayers">—</strong><span>Гравців (вершин)</span></div>
+        <div class="metric"><strong id="gClubs">—</strong><span>Клубів</span></div>
+        <div class="metric"><strong id="gComps">—</strong><span>Турнірів</span></div>
+        <div class="metric"><strong id="gEdges">—</strong><span>Зв'язків «грав за клуб / у турнірі»</span></div>
+        <div class="metric"><strong id="gSimilar">—</strong><span>Зв'язків схожості</span></div>
+        <div class="metric"><strong id="gBuild">—</strong><span>Побудова графа</span></div>
+      </div>
+      <p id="graph-progress" class="cache-hint" hidden></p>
+      <div class="cache-form">
+        <button type="button" class="secondary" id="graph-build">Побудувати / оновити граф</button>
+        <button type="button" class="secondary" id="graph-rebuild">Створити заново</button>
+      </div>
+      <p class="cache-hint">Граф будується з MongoDB (кілька хвилин для 50 тисяч гравців). «Створити заново» спершу видаляє весь граф; на цей час досьє показується без аналогів. Новий виступ у граф не потрапляє до наступної побудови.</p>
+      <form id="path-form" class="cache-form" autocomplete="off">
+        <label>Гравець A (ID)<input id="path-a" type="number" min="1" required></label>
+        <label>Гравець B (ID)<input id="path-b" type="number" min="1" required></label>
+        <button type="submit" class="secondary">Знайти зв'язок</button>
+      </form>
+      <p id="path-result" role="status" aria-live="polite"></p>
+      <p class="cache-hint">Зв'язок це найкоротший ланцюжок «гравець - клуб - гравець - ...» (до 4 клубів). ID гравця видно в каталозі під іменем.</p>
+    </div>
+    </div>
+  </section>
+  <section class="results" aria-label="Пошуковий індекс Elasticsearch">
+    <div class="results-head"><div><p class="eyebrow">ПОШУК</p><h2>Elasticsearch: швидкий пошук гравців за іменем</h2></div></div>
+    <div class="cache-body">
+    <p>Пошук у каталозі за іменем іде в Elasticsearch: він терпить помилки в написанні, не залежить від діакритики, знаходить частини слів і підсвічує збіги. Якщо Elasticsearch недоступний або індекс порожній, каталог автоматично шукає в MongoDB. Досьє гравця завжди читається з MongoDB.</p>
+    <p id="es-status" role="status" aria-live="polite">Завантаження…</p>
+    <div id="es-box" hidden>
+      <div class="metrics">
+        <div class="metric"><strong id="esHealth">—</strong><span>Стан кластера ES</span></div>
+        <div class="metric"><strong id="esDocs">—</strong><span>Гравців в індексі</span></div>
+        <div class="metric"><strong id="esBuild">—</strong><span>Побудова індексу</span></div>
+      </div>
+      <p id="es-progress" class="cache-hint" hidden></p>
+      <div class="cache-form">
+        <button type="button" class="secondary" id="es-build">Побудувати / оновити індекс</button>
+        <button type="button" class="secondary" id="es-rebuild">Створити заново</button>
+      </div>
+      <p class="cache-hint">Індекс будується із MongoDB (приблизно 50 тисяч гравців). Після нових виступів загальні лічильники в індексі відстають до наступної побудови. «Створити заново» видаляє індекс і будує його з нуля, на цей час каталог шукає в MongoDB.</p>
+    </div>
+    </div>
+  </section>
+
+{% endblock %}

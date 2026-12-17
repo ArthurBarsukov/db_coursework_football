@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Football Scouting{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" aria-label="Football Scouting — головна"><span class="badge">FS</span> FOOTBALL SCOUTING</a>
+    <nav class="tabs" aria-label="Розділи сайту">
+      {% for tab in tabs %}{% if tab.tech and (loop.first or not loop.previtem.tech) %}<span class="tab-sep" role="separator" aria-hidden="true"></span>{% endif %}<a class="tab{% if tab.key == active %} active{% endif %}" href="{{ tab.url }}"{% if tab.key == active %} aria-current="page"{% endif %}{% if tab.tech %} data-group="tech"{% endif %}>{{ tab.title }}</a>{% endfor %}
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  {% block after_main %}{% endblock %}
+</body>
+</html>

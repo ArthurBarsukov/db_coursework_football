@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Здоров'я · Football Scouting{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='health.css') }}">
+  <script defer src="{{ url_for('static', filename='health.js') }}"></script>{% endblock %}
+{% block content %}
+  <section class="intro"><p class="eyebrow">МОНІТОРИНГ</p><h1>Здоров'я системи.</h1><p>Стан кожного компонента, що саме через це не працює і що працює далі. Circuit breaker показує, скільки поспіль було збоїв, скільки разів він відкривався та яка була остання помилка. Оновлюється кожні 2 секунди.</p></section>
+  <section class="results" aria-label="Загальний стан">
+    <div id="overall" class="overall unknown" role="status" aria-live="polite"><strong id="overall-label">Перевірка…</strong><span id="overall-text"></span></div>
+    <div class="results-head"><div><p class="eyebrow">ФУНКЦІЇ</p><h2>Що зараз працює</h2></div><span id="checked" class="muted"></span></div>
+    <div id="features" class="features"></div>
+  </section>
+  <section class="results" aria-label="Компоненти">
+    <div class="results-head"><div><p class="eyebrow">КОМПОНЕНТИ</p><h2>Стан кожного компонента</h2></div></div>
+    <div id="components" class="components"></div>
+  </section>
+{% endblock %}

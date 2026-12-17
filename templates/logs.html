@@ -1,19 +1,8 @@
-<!doctype html>
-<html lang="uk">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Журнал подій · Football Scouting</title>
-  <link rel="stylesheet" href="/static/app.css">
-  <link rel="stylesheet" href="/static/logs.css">
-  <script defer src="/static/logs.js"></script>
-</head>
-<body>
-<header>
-  <a class="brand" href="/"><span class="badge">FS</span> FOOTBALL SCOUTING</a>
-  <a class="secondary" href="/" target="_blank" rel="noopener">Каталог ↗</a>
-</header>
-<main>
+{% extends "base.html" %}
+{% block title %}Журнал подій · Football Scouting{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='logs.css') }}">
+  <script defer src="{{ url_for('static', filename='logs.js') }}"></script>{% endblock %}
+{% block content %}
   <p class="eyebrow">МОНІТОРИНГ ВЕБСЕРВІСУ</p>
   <div class="section-title"><h1>Журнал подій</h1><span id="connection" role="status">Підключення…</span></div>
   <section class="results">
@@ -38,6 +27,4 @@
     <p id="empty">Очікуємо на події…</p>
   </section>
   <p class="hint">Поріг запису діє для всіх вікон. Зберігаються останні 500 подій до перезапуску сервера. Пауза зупиняє лише оновлення таблиці.</p>
-</main>
-</body>
-</html>
+{% endblock %}

@@ -1,8 +1,10 @@
 """
-Крок 7: вебінтерфейс для показу результатів Spark map-reduce.
+Крок 7: HTTP API для запуску Spark map-reduce і читання його результатів.
 
-Невеликий Flask-застосунок, який працює всередині контейнера spark:
-    GET  /                  - сторінка з кнопкою запуску й таблицями;
+Невеликий Flask-застосунок, який працює всередині контейнера spark. Сторінки в
+нього немає: інтерфейс (вкладка «Spark») є частиною єдиного сайту (web_app.py),
+який викликає цей API на стороні сервера (змінна SPARK_API_URL).
+    GET  /                  - коротка довідка про API (JSON);
     GET  /api/spark/countries - список країн (громадянство) для вибору у формі;
     POST /api/spark/run     - запускає spark_job.py у фоновому потоці з параметрами
                               {country, min_value, max_value} (країна й діапазон
@@ -10,9 +12,8 @@
     GET  /api/spark/status  - стан завдання: idle / running / done / error;
     GET  /api/spark/result  - вміст results/spark_result.json.
 
-Запуск (усередині контейнера spark):
-    python /app/spark_ui.py
-Відкрити: http://127.0.0.1:8767/
+Запуск: у docker-compose.cluster.yml контейнер spark стартує його автоматично.
+Вручну (усередині контейнера): python /app/spark_ui.py
 """
 
 import json
@@ -24,7 +25,7 @@ import sys
 import threading
 import time
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, request
 
 # ============================== НАЛАШТУВАННЯ ==============================
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -34,7 +35,7 @@ JOB_TIMEOUT_SEC = 600
 HOST = "0.0.0.0"   # інакше порт не буде доступний ззовні контейнера
 PORT = 8767
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongos:27017")
-DB_NAME = "football_db"
+DB_NAME = os.getenv("SPARK_DB_NAME", "football_scouting")
 COLLECTION_NAME = "players"
 # ==========================================================================
 
@@ -130,7 +131,7 @@ def load_countries():
 
         client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
         try:
-            values = client[DB_NAME][COLLECTION_NAME].distinct("citizenship")
+            values = client[DB_NAME][COLLECTION_NAME].distinct("citizenship", maxTimeMS=3000)
         finally:
             client.close()
     except Exception:
@@ -168,7 +169,11 @@ def _run_job(job_args: list) -> None:
 
 @app.get("/")
 def index():
-    return render_template("spark.html")
+    return jsonify(
+        service="spark-api",
+        message="Інтерфейс Spark - вкладка «Spark» єдиного сайту (web_app.py).",
+        endpoints=["/api/spark/countries", "/api/spark/run", "/api/spark/status", "/api/spark/result"],
+    )
 
 
 @app.get("/api/spark/countries")
@@ -181,7 +186,9 @@ def get_countries():
 def run_job():
     """Перевіряє параметри й запускає завдання, якщо воно ще не виконується."""
     try:
-        job_args = parse_params(request.get_json(silent=True) or {}, load_countries())
+        # Країни беремо лише з уже завантаженого кешу. Запит distinct через mongos при недоступному
+        # шарді міг би підвісити цей обробник, а сайт уже перевірив країну за власним списком.
+        job_args = parse_params(request.get_json(silent=True) or {}, _countries_cache)
     except ParamError as exc:
         return jsonify({"status": "invalid", "message": str(exc), "field": exc.field}), 400
     with _lock:

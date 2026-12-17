@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Навантаження · Football Scouting{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='load.css') }}">
+  <script defer src="{{ url_for('static', filename='charts.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='load.js') }}"></script>{% endblock %}
+{% block content %}
+  <section class="intro"><p class="eyebrow">ПРОДУКТИВНІСТЬ</p><h1>Навантаження.</h1>
+    <p>Генератор пише звіти скаутів у шардовану колекцію <code>scouting_reports</code>, а фоновий демон одночасно читає каталог через сайт. Швидкість обох змінюється на ходу.</p></section>
+
+  <div class="load-top">
+    <section class="results ctl" id="write-card" aria-label="Запис у базу">
+      <div class="ctl-head"><h2>Запис у БД</h2><button class="go" id="write-btn" type="button">Запустити</button></div>
+      <div class="rate-row"><input type="range" id="write-slider" min="0" max="1000" value="400" aria-label="Швидкість запису">
+        <label class="rate"><input type="number" id="write-rate" min="{{ write_limits[0] }}" max="{{ write_limits[1] }}" value="200"> док/с</label></div>
+      <div class="ctl-foot"><span>Джерело: синтетичні звіти скаутів до гравців каталогу.</span>
+        <label>Гарантія запису <select id="write-concern"><option value="majority">majority (надійно)</option><option value="1">1 (швидше)</option></select></label></div>
+    </section>
+    <section class="results ctl" id="read-card" aria-label="Читання з бази">
+      <div class="ctl-head"><h2>Читання з БД (фоном)</h2><button class="go" id="read-btn" type="button">Запустити</button></div>
+      <div class="rate-row"><input type="range" id="read-slider" min="0" max="1000" value="400" aria-label="Швидкість читання">
+        <label class="rate"><input type="number" id="read-rate" min="{{ read_limits[0] }}" max="{{ read_limits[1] }}" value="20"> зап/с</label></div>
+      <div class="ctl-foot"><span>40% досьє за id, 40% пошук за іменем, 20% каталог із фільтрами. Не більше 20% запитів повторюються.</span></div>
+    </section>
+  </div>
+
+  <div class="load-actions"><span id="updated" class="muted">Оновлення…</span>
+    <button class="secondary" id="flush-cache" type="button">Очистити кеш</button>
+    <button class="danger" id="clear-btn" type="button">Очистити колекцію</button></div>
+  <p id="status-line" class="status-line" role="status"></p>
+
+  <section class="results" aria-label="Статистика">
+    <div class="tiles">
+      <div class="tile"><span>Запис зараз, док/с</span><strong id="tWriteNow">0</strong></div>
+      <div class="tile"><span>Згенеровано документів</span><strong id="tGenerated">0</strong></div>
+      <div class="tile"><span>Збережено всього</span><strong id="tSaved">0</strong></div>
+      <div class="tile"><span>У колекції scouting_reports</span><strong id="tCount">—</strong></div>
+      <div class="tile"><span>Черга, пакетів</span><strong id="tQueue">0 / 50</strong></div>
+      <div class="tile"><span>Втрачено документів</span><strong id="tDropped">0</strong></div>
+      <div class="tile"><span>Читання зараз, зап/с</span><strong id="tReadNow">0</strong></div>
+      <div class="tile"><span>Затримка читання сер. / p95, мс</span><strong id="tLat">— / —</strong></div>
+      <div class="tile"><span>Повторні запити</span><strong id="tRepeat">—</strong></div>
+      <div class="tile"><span>Помилки читання</span><strong id="tReadErr">0</strong></div>
+      <div class="tile"><span>У буфері повторів, док.</span><strong id="tWriteErr">0</strong></div>
+      <div class="tile"><span>Влучення в кеш (ост. 200)</span><strong id="tCache">—</strong></div>
+      <div class="tile"><span>Відновлено повтором, док.</span><strong id="tRecovered">0</strong></div>
+      <div class="tile"><span>Найстаріший у буфері, с</span><strong id="tOldest">—</strong></div>
+      <div class="tile"><span>Генератор притримано, с</span><strong id="tHold">0</strong></div>
+    </div>
+    <div class="chart-box"><canvas id="chart" role="img" aria-label="Графік швидкості запису, читання та затримки"></canvas>
+      <p class="legend"><span><i style="background:#2f7d5a"></i>запис, док/с</span><span><i style="background:#2f6fb0"></i>читання, зап/с</span><span><i style="background:#c0392b"></i>p95 читання, мс (шкала праворуч)</span></p></div>
+  </section>
+
+  <section class="results" aria-label="Лог">
+    <div class="results-head"><div><p class="eyebrow">ЛОГ</p><h2>Що відбувається під час навантаження</h2></div></div>
+    <div id="load-log" class="log-pane" role="log" aria-live="off" tabindex="0"></div>
+  </section>
+{% endblock %}

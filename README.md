@@ -278,6 +278,23 @@ score = 5.0 + 1.5·голи + 1.0·асисти + 0.5·(хвилини / 90) −
 
    Файл `demo_results.txt` не потрапляє в Git (`demo_results*.txt` у `.gitignore`), як і `.env`.
 
+## Єдиний кластер і сайт зі вкладками (етап 20)
+
+`docker-compose.cluster.yml` піднімає **3 шарди по 3 вузли (replica set), config-сервер із 3 вузлів,
+`mongos`, Spark і сайт**. Сайт (http://127.0.0.1:8780/) має вкладки: Каталог, Spark, Кластер, Журнал подій.
+Повний опис змін по файлах: [STAGE20.md](STAGE20.md).
+
+```powershell
+docker compose -f docker-compose.cluster.yml up -d --build
+# дані завантажуються через mongos (порт 27030 на хості):
+$env:MONGO_URI="mongodb://localhost:27030"
+python -m scripts.setup_indexes --stage pre
+python -m scripts.etl_load_mongo
+python -m scripts.setup_indexes --stage post
+```
+
+Старі середовища (`docker-compose.yml` з `rs0`, `docker-compose.sharded.yml`) лишилися й працюють окремо.
+
 ## Результати замірів
 
 Середовище: replica set із 3 контейнерів Docker на одній машині, для кожного вузла кеш WiredTiger

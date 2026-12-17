@@ -65,6 +65,8 @@ def install_logging(app, repository):
 
     @app.before_request
     def begin_request():
+        if request.headers.get("X-Load-Test"):
+            return          # запити тесту навантаження не потрапляють у журнал (їх тисячі)
         if request.endpoint in {"players", "player", "index"}:
             g.started = perf_counter()
             if request.endpoint != "index":
@@ -84,6 +86,11 @@ def install_logging(app, repository):
             reason = g.filter_error
         elif code == 200 and g.get("player_total") is not None:
             reason = f"Знайдено гравців: {g.player_total}" if g.player_total else "Гравців не знайдено"
+            if g.get("search_engine"):
+                reason += f" · {g.search_engine}"
+        elif code == 200 and g.get("cache_source"):
+            reason = {"hit": "виконано · з кешу Redis", "wait": "виконано · з кешу (дочекались іншого запиту)",
+                      "miss": "виконано · з бази, збережено в кеш", "off": "виконано · з бази (кеш вимкнено)"}.get(g.cache_source, reason)
         # Use only route templates. Never forward request values or driver errors.
         logger.log(severity, "%s · %s · %s", action, request.url_rule.rule, reason,
                    extra={"status": code, "ms": round((perf_counter() - g.started) * 1000, 2)})

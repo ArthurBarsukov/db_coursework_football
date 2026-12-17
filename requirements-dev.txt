@@ -1,2 +1,4 @@
 -r requirements.txt
 mongomock>=4.3,<5
+PyYAML>=6
+fakeredis>=2.20,<3

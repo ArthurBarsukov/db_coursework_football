@@ -2,87 +2,137 @@
   "version": 4,
   "query": "Агрегати гравців за позиціями",
   "params": {
-    "country": "Aruba",
+    "country": null,
     "min_value": null,
     "max_value": null
   },
-  "run_at": "2026-12-16T02:49:41",
-  "duration_sec": 2.48,
+  "run_at": "2026-12-17T11:39:50",
+  "duration_sec": 16.78,
   "shards": [
     {
-      "name": "shard1RS",
-      "docs": 2
-    },
-    {
       "name": "shard2RS",
-      "docs": 1
+      "docs": 16660
     },
     {
       "name": "shard3RS",
-      "docs": 3
+      "docs": 16800
     }
+  ],
+  "unavailable_shards": [
+    "shard1RS"
   ],
   "partials": [
     {
-      "shard": "shard1RS",
-      "position": "Defender",
-      "players": 1,
-      "goals": 0,
-      "matches": 0
-    },
-    {
-      "shard": "shard1RS",
-      "position": "Midfield",
-      "players": 1,
-      "goals": 1,
-      "matches": 42
+      "shard": "shard2RS",
+      "position": "Attack",
+      "players": 4458,
+      "goals": 36356,
+      "matches": 178295
     },
     {
       "shard": "shard2RS",
-      "position": "Attack",
-      "players": 1,
-      "goals": 6,
-      "matches": 106
+      "position": "Defender",
+      "players": 5302,
+      "goals": 8277,
+      "matches": 216434
+    },
+    {
+      "shard": "shard2RS",
+      "position": "Goalkeeper",
+      "players": 1934,
+      "goals": 8,
+      "matches": 44865
+    },
+    {
+      "shard": "shard2RS",
+      "position": "Midfield",
+      "players": 4772,
+      "goals": 16987,
+      "matches": 195172
+    },
+    {
+      "shard": "shard2RS",
+      "position": "Missing",
+      "players": 194,
+      "goals": 62,
+      "matches": 420
     },
     {
       "shard": "shard3RS",
       "position": "Attack",
-      "players": 1,
-      "goals": 34,
-      "matches": 175
+      "players": 4593,
+      "goals": 35768,
+      "matches": 183176
+    },
+    {
+      "shard": "shard3RS",
+      "position": "Defender",
+      "players": 5330,
+      "goals": 7954,
+      "matches": 212288
+    },
+    {
+      "shard": "shard3RS",
+      "position": "Goalkeeper",
+      "players": 1988,
+      "goals": 8,
+      "matches": 44457
     },
     {
       "shard": "shard3RS",
       "position": "Midfield",
-      "players": 2,
-      "goals": 5,
-      "matches": 81
+      "players": 4685,
+      "goals": 15803,
+      "matches": 193478
+    },
+    {
+      "shard": "shard3RS",
+      "position": "Missing",
+      "players": 204,
+      "goals": 41,
+      "matches": 580
     }
   ],
   "final": [
     {
+      "position": "Defender",
+      "players": 10632,
+      "goals": 16231,
+      "matches": 428722,
+      "goals_per_match": 0.03785903219335607,
+      "avg_score": 5.398096409247417
+    },
+    {
       "position": "Midfield",
-      "players": 3,
-      "goals": 6,
-      "matches": 123,
-      "goals_per_match": 0.04878048780487805,
-      "avg_score": 5.433333333333334
+      "players": 9457,
+      "goals": 32790,
+      "matches": 388650,
+      "goals_per_match": 0.08436896950984175,
+      "avg_score": 5.4046626984126975
     },
     {
       "position": "Attack",
-      "players": 2,
-      "goals": 40,
-      "matches": 281,
-      "goals_per_match": 0.1423487544483986,
-      "avg_score": 5.654999999999999
+      "players": 9051,
+      "goals": 72124,
+      "matches": 361471,
+      "goals_per_match": 0.1995291461832346,
+      "avg_score": 5.515149413020278
     },
     {
-      "position": "Defender",
-      "players": 1,
-      "goals": 0,
-      "matches": 0,
-      "goals_per_match": null,
-      "avg_score": null
+      "position": "Goalkeeper",
+      "players": 3922,
+      "goals": 16,
+      "matches": 89322,
+      "goals_per_match": 0.00017912720270482076,
+      "avg_score": 5.450188797986165
+    },
+    {
+      "position": "Missing",
+      "players": 398,
+      "goals": 103,
+      "matches": 1000,
+      "goals_per_match": 0.103,
+      "avg_score": 5.345
     }
   ]
 }

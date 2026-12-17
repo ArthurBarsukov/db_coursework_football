@@ -1,15 +1,8 @@
-<!doctype html>
-<html lang="uk">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Football Scouting — Spark: гравці за позиціями</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='spark.css') }}">
-  <script defer src="{{ url_for('static', filename='spark.js') }}"></script>
-</head>
-<body>
-  <header><a class="brand" href="/" aria-label="Football Scouting — Spark"><span class="badge">FS</span> FOOTBALL SCOUTING</a><span class="stage">Spark · map-reduce по 3 шардах</span></header>
-  <main>
+{% extends "base.html" %}
+{% block title %}Spark · Football Scouting{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='spark.css') }}">
+  <script defer src="{{ url_for('static', filename='spark.js') }}"></script>{% endblock %}
+{% block content %}
     <section class="intro"><p class="eyebrow">РОЗПОДІЛЕНА АНАЛІТИКА</p><h1>Агрегати гравців за позиціями.</h1><p>Оберіть країну (за паспортом) і діапазон ринкової вартості — Spark збере гравців з усіх шардів і порахує агрегати за позиціями.</p></section>
     <div class="layout">
       <aside><form id="filters" novalidate><div class="section-title"><h2>Параметри запиту</h2><button class="text-button" type="reset">Скинути</button></div>
@@ -23,6 +16,7 @@
       <section class="results" aria-label="Результати запиту">
         <div class="results-head"><div><p class="eyebrow">РЕЗУЛЬТАТИ ЗАПИТУ</p><h2>Агрегати гравців за позиціями</h2></div></div>
         <p id="status" role="status" aria-live="polite">Завантаження стану…</p>
+        <p id="partial" class="notice" role="alert" hidden></p>
         <pre id="error" hidden></pre>
         <div id="result" hidden>
           <div class="kpis"><div class="metrics">
@@ -47,6 +41,4 @@
         <p class="source">Джерело: Football Data from Transfermarkt · MongoDB (3 шарди) · Apache Spark</p>
       </section>
     </div>
-  </main>
-</body>
-</html>
+{% endblock %}

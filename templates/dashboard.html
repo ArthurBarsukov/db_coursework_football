@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Панель · Football Scouting{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='load.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <script defer src="{{ url_for('static', filename='charts.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>{% endblock %}
+{% block content %}
+  <section class="intro"><p class="eyebrow">МОНІТОРИНГ</p><h1>Панель керування.</h1><p>Стан кластера, кеш, тест навантаження й журнал подій на одному екрані. Дані оновлюються самі.</p></section>
+  <div class="dash-grid">
+    <section class="results" aria-label="Кластер">
+      <div class="results-head"><div><p class="eyebrow">КЛАСТЕР</p><h2>Шарди та репліки</h2></div><a class="secondary link-button" href="/cluster">Докладніше</a></div>
+      <p id="d-cluster-status" class="dash-status" role="status">Завантаження…</p>
+      <div id="d-shards" class="d-shards"></div>
+    </section>
+
+    <section class="results" aria-label="Кеш">
+      <div class="results-head"><div><p class="eyebrow">КЕШ</p><h2>Redis</h2></div><a class="secondary link-button" href="/cluster">Налаштувати</a></div>
+      <p id="d-cache-status" class="dash-status" role="status">Завантаження…</p>
+      <div id="d-cache" class="d-kpis" hidden>
+        <div class="metric"><strong id="dTtl">—</strong><span>TTL, с</span></div>
+        <div class="metric"><strong id="dHits">—</strong><span>З кешу</span></div>
+        <div class="metric"><strong id="dMiss">—</strong><span>З бази</span></div>
+        <div class="metric"><strong id="dRate">—</strong><span>Частка з кешу</span></div>
+      </div>
+    </section>
+
+    <section class="results wide" aria-label="Пошук">
+      <div class="results-head"><div><p class="eyebrow">ПОШУК</p><h2>Статистика пошуку й останні запити</h2></div>
+        <div class="head-actions"><button class="secondary" id="s-reset" type="button">Скинути</button></div></div>
+      <div class="d-kpis five">
+        <div class="metric"><strong id="sTotal">0</strong><span>Запитів усього</span></div>
+        <div class="metric"><strong id="sFound">0</strong><span>Знайдено</span></div>
+        <div class="metric"><strong id="sEmpty">0</strong><span>Порожньо</span></div>
+        <div class="metric"><strong id="sBad">0</strong><span>Некоректних і помилок</span></div>
+        <div class="metric"><strong id="sMs">—</strong><span>Сер. час відповіді, мс</span></div>
+      </div>
+      <div class="s-table-wrap"><table class="s-table" aria-label="Останні пошукові запити">
+        <thead><tr><th>Час</th><th>Запит</th><th>Статус</th><th>Результатів</th><th>мс</th><th>Рушій</th></tr></thead>
+        <tbody id="s-rows"><tr><td colspan="6" class="muted">Запитів ще не було. Спробуйте пошук у каталозі.</td></tr></tbody></table></div>
+    </section>
+
+    <section class="results wide" aria-label="Навантаження">
+      <div class="results-head"><div><p class="eyebrow">НАВАНТАЖЕННЯ</p><h2>Запис і читання</h2></div>
+        <div class="head-actions"><button class="secondary" id="d-stop" type="button" disabled>Зупинити все</button><a class="secondary link-button" href="/load">Налаштувати швидкість</a></div></div>
+      <p id="d-load-status" class="dash-status" role="status">Навантаження не запущено.</p>
+      <div class="d-kpis five">
+        <div class="metric"><strong id="lWrite">—</strong><span>Запис, док/с</span></div>
+        <div class="metric"><strong id="lSaved">—</strong><span>Збережено всього</span></div>
+        <div class="metric"><strong id="lRead">—</strong><span>Читання, зап/с</span></div>
+        <div class="metric"><strong id="lP95">—</strong><span>p95 читання, мс</span></div>
+        <div class="metric"><strong id="lErr">—</strong><span>Помилок і втрат</span></div>
+      </div>
+      <div class="chart-box"><canvas id="d-chart" role="img" aria-label="Графік запису, читання та затримки"></canvas>
+        <p class="legend"><span><i style="background:#2f7d5a"></i>запис, док/с</span><span><i style="background:#2f6fb0"></i>читання, зап/с</span><span><i style="background:#c0392b"></i>p95, мс (шкала праворуч)</span></p></div>
+      <div style="height:18px"></div>
+    </section>
+
+    <section class="results wide" aria-label="Журнал подій">
+      <div class="results-head"><div><p class="eyebrow">ЖУРНАЛ</p><h2>Останні події</h2></div><a class="secondary link-button" href="/logs">Увесь журнал</a></div>
+      <div id="d-log" class="log-pane" role="log" aria-live="off" tabindex="0"></div>
+      <div class="d-log-test"><p class="eyebrow" style="padding:0 24px;margin:0 0 8px">ЛОГ НАВАНТАЖЕННЯ</p><div id="d-load-log" class="log-pane small"></div></div>
+    </section>
+  </div>
+{% endblock %}

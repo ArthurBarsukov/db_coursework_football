@@ -4,3 +4,6 @@ numpy
 python-dotenv
 Flask>=3.1,<4
 mongoengine>=0.29,<0.30
+redis>=5,<6
+elasticsearch>=8.13,<9
+neo4j>=5.20,<7

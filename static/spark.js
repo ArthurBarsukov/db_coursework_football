@@ -68,7 +68,17 @@ function describe(p) {
   return `${where} · ${range}`;
 }
 
+function showPartial(data) {
+  const box = document.querySelector('#partial');
+  const lost = data.unavailable_shards || [];
+  box.textContent = lost.length
+    ? `Шарди недоступні й пропущені: ${lost.join(', ')}. Підсумки враховують лише решту шардів, тому гравців менше, ніж у повній базі.`
+    : '';
+  box.hidden = !lost.length;
+}
+
 function renderResult(data) {
+  showPartial(data);
   const total = data.final.reduce((s, r) => s + r.players, 0);
   document.querySelector('#mPlayers').textContent = number.format(total);
   document.querySelector('#mDuration').textContent = data.duration_sec.toFixed(2) + ' с';

@@ -1,0 +1,362 @@
+# Єдиний кластер: 3 шарди, кожен шард є replica set із 3 вузлів,
+# config-сервер теж replica set із 3 вузлів, один mongos як точка входу.
+#
+#   cfg1..cfg3      cfgRS    :27019
+#   s1a..s1c        shard1RS :27018
+#   s2a..s2c        shard2RS :27018
+#   s3a..s3c        shard3RS :27018
+#   mongos          :27017 у мережі, :27030 на хості
+#   cluster-init    одноразове налаштування (rs.initiate, addShard, shardCollection)
+#   spark           Spark-завдання та його API (:8767)
+#   web             єдиний сайт зі вкладками (:8780 на хості)
+#
+# Запуск:  docker compose -f docker-compose.cluster.yml up -d --build
+# Працює поруч зі старими середовищами (rs0, шарди на одному вузлі): інші імена
+# контейнерів, окрема мережа й томи, порт mongos на хості 27030.
+
+x-mongod: &mongod
+  image: mongo:7.0
+  restart: unless-stopped
+  networks:
+    - cluster-net
+
+services:
+
+  cfg1:
+    <<: *mongod
+    container_name: fs-cfg1
+    command: mongod --configsvr --replSet cfgRS --port 27019 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - cfg1_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27019", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  cfg2:
+    <<: *mongod
+    container_name: fs-cfg2
+    command: mongod --configsvr --replSet cfgRS --port 27019 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - cfg2_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27019", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  cfg3:
+    <<: *mongod
+    container_name: fs-cfg3
+    command: mongod --configsvr --replSet cfgRS --port 27019 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - cfg3_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27019", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  s1a:
+    <<: *mongod
+    container_name: fs-s1a
+    command: mongod --shardsvr --replSet shard1RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - s1a_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  s1b:
+    <<: *mongod
+    container_name: fs-s1b
+    command: mongod --shardsvr --replSet shard1RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - s1b_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  s1c:
+    <<: *mongod
+    container_name: fs-s1c
+    command: mongod --shardsvr --replSet shard1RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - s1c_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  s2a:
+    <<: *mongod
+    container_name: fs-s2a
+    command: mongod --shardsvr --replSet shard2RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - s2a_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  s2b:
+    <<: *mongod
+    container_name: fs-s2b
+    command: mongod --shardsvr --replSet shard2RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - s2b_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  s2c:
+    <<: *mongod
+    container_name: fs-s2c
+    command: mongod --shardsvr --replSet shard2RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - s2c_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  s3a:
+    <<: *mongod
+    container_name: fs-s3a
+    command: mongod --shardsvr --replSet shard3RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - s3a_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  s3b:
+    <<: *mongod
+    container_name: fs-s3b
+    command: mongod --shardsvr --replSet shard3RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - s3b_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  s3c:
+    <<: *mongod
+    container_name: fs-s3c
+    command: mongod --shardsvr --replSet shard3RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - s3c_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Точка входу. Поки config-сервер не ініціалізований, mongos не стартує,
+  # тому restart: unless-stopped повторює спробу, доки cluster-init не завершить rs.initiate.
+  mongos:
+    <<: *mongod
+    container_name: fs-mongos
+    command: mongos --configdb cfgRS/cfg1:27019,cfg2:27019,cfg3:27019 --port 27017 --bind_ip_all
+    ports:
+      - "27030:27017"
+    volumes:
+      - ./cluster:/cluster:ro    # скрипти remove_shard.js / add_shard.js для docker exec
+    depends_on:
+      - cfg1
+      - cfg2
+      - cfg3
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27017", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Одноразове налаштування: ініціалізує всі replica set, додає шарди, вмикає шардування.
+  # Скрипт ідемпотентний: повторний запуск нічого не ламає.
+  cluster-init:
+    image: mongo:7.0
+    container_name: fs-init
+    restart: "no"
+    networks:
+      - cluster-net
+    volumes:
+      - ./cluster:/cluster:ro
+    # tr прибирає можливі Windows-кінці рядків (CRLF), якщо файл зберігся з ними
+    command: ["bash", "-c", "tr -d '\\r' < /cluster/init.sh > /tmp/init.sh && bash /tmp/init.sh"]
+    depends_on:
+      - cfg1
+      - cfg2
+      - cfg3
+      - s1a
+      - s1b
+      - s1c
+      - s2a
+      - s2b
+      - s2c
+      - s3a
+      - s3b
+      - s3c
+      - mongos
+
+  spark:
+    build:
+      context: .
+      dockerfile: Dockerfile.spark
+    container_name: fs-spark
+    restart: unless-stopped
+    working_dir: /app
+    environment:
+      MONGO_URI: mongodb://mongos:27017
+      SPARK_DB_NAME: football_scouting
+    volumes:
+      - ./spark:/app
+      - spark_ivy:/root/.ivy2      # кеш завантажених jar-ів конектора
+    ports:
+      - "127.0.0.1:8767:8767"
+    networks:
+      - cluster-net
+    depends_on:
+      cluster-init:
+        condition: service_completed_successfully
+    command: ["python", "/app/spark_ui.py"]
+
+  redis:
+    # Кеш досьє гравців в оперативній пам'яті. Без збереження на диск: це кеш, а не сховище.
+    image: redis:7-alpine
+    container_name: fs-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - cluster-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  elasticsearch:
+    # Пошуковий рушій для каталогу: нечіткий пошук за іменем із підсвічуванням. Один вузол, без безпеки (лише локально).
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+    container_name: fs-elasticsearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      cluster.routing.allocation.disk.threshold_enabled: "false"   # без цього на майже повному диску індекс стає «лише для читання»
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"                            # ~1 ГБ пам'яті разом з non-heap; більше не потрібно для 50 тис. гравців
+    mem_limit: 1280m
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    ports:
+      - "127.0.0.1:9200:9200"
+    networks:
+      - cluster-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  neo4j:
+    # Графова проєкція: гравці, клуби, турніри, тактичні аналоги. Один вузол Community Edition, без автентифікації (лише локально).
+    image: neo4j:5.26-community
+    container_name: fs-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: none
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    mem_limit: 1280m
+    volumes:
+      - neo4j_data:/data
+    ports:
+      - "127.0.0.1:7474:7474"      # браузер Neo4j: http://localhost:7474
+      - "127.0.0.1:7687:7687"
+    networks:
+      - cluster-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: fs-web
+    restart: unless-stopped
+    environment:
+      MONGO_URI: mongodb://mongos:27017
+      MONGO_DB_NAME: football_scouting
+      SPARK_API_URL: http://spark:8767
+      REDIS_URL: redis://redis:6379/0
+      DOSSIER_CACHE_TTL_SEC: "15"
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      NEO4J_URI: bolt://neo4j:7687
+      PYTHONUTF8: "1"
+    ports:
+      - "127.0.0.1:8780:5000"
+    networks:
+      - cluster-net
+    depends_on:
+      cluster-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started   # Redis не обов'язковий: сайт працює й без нього
+      elasticsearch:
+        condition: service_started   # Elasticsearch теж не обов'язковий: без нього пошук іде через MongoDB
+      neo4j:
+        condition: service_started   # Neo4j теж не обов'язковий: без нього досьє показується без аналогів
+
+volumes:
+  es_data:
+  neo4j_data:
+  spark_ivy:
+  cfg1_data:
+  cfg2_data:
+  cfg3_data:
+  s1a_data:
+  s1b_data:
+  s1c_data:
+  s2a_data:
+  s2b_data:
+  s2c_data:
+  s3a_data:
+  s3b_data:
+  s3c_data:
+
+networks:
+  cluster-net:
+    driver: bridge

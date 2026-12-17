@@ -24,7 +24,7 @@ from pymongo import MongoClient
 
 # ============================== НАЛАШТУВАННЯ ==============================
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongos:27017")
-DB_NAME = "football_db"
+DB_NAME = os.getenv("SPARK_DB_NAME", "football_scouting")
 COLLECTION_NAME = "players"
 RESULT_PATH = "/app/results/spark_result.json"
 TOLERANCE = 1e-9

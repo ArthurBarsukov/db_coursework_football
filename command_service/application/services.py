@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import math
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, fields, replace
 from datetime import datetime
 
@@ -144,8 +144,14 @@ class PlayerProfileService:
 class AppearanceService:
     """Прикладний сервіс роботи з виступами футболіста (читання та командний запис)."""
 
-    def __init__(self, repository: AppearanceRepositoryPort) -> None:
+    def __init__(
+        self,
+        repository: AppearanceRepositoryPort,
+        on_saved: Callable[[int], None] | None = None,
+    ) -> None:
         self.repository = repository
+        # Викликається після успішного запису виступу (наприклад, щоб скинути кеш досьє гравця).
+        self.on_saved = on_saved
 
     def fetch_player_statistics(
         self,
@@ -194,7 +200,13 @@ class AppearanceService:
             red_cards=appearance.red_cards,
         )
         prepared_appearance = replace(appearance, performance_score=calculated_score)
-        return self.repository.save_appearance(prepared_appearance)
+        result = self.repository.save_appearance(prepared_appearance)
+        if result is SaveResult.SAVED and self.on_saved is not None:
+            try:
+                self.on_saved(int(prepared_appearance.player_id))
+            except Exception:  # noqa: BLE001: збій кешу не має псувати вже збережений запис
+                pass
+        return result
 
 
 class ScoutingService:
@@ -207,6 +219,12 @@ class ScoutingService:
         self, player_id: int, limit: int = 5
     ) -> list[PlayerDTO]:
         return self.graph_repository.find_tactical_analogs(player_id, limit=limit)
+
+    def find_teammates(self, player_id: int, limit: int = 10) -> list[dict]:
+        return self.graph_repository.find_teammates(player_id, limit=limit)
+
+    def connection_path(self, player_a: int, player_b: int) -> list[dict] | None:
+        return self.graph_repository.shortest_path(player_a, player_b)
 
 
 class ReferenceService:

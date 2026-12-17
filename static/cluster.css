@@ -1,0 +1,17 @@
+/* Вкладка «Кластер» (доповнює app.css та spark.css) */
+.kpis{padding:0 24px}.kpis .metrics{margin:0 0 6px}
+.metric strong.small{font-size:15px;line-height:25px}
+#cluster-status{padding:0 24px}
+#cluster-status.error{color:#853607}
+.shard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:12px 24px 20px}
+.shard{border:1px solid #d9e2d4;border-radius:8px;padding:14px 16px;background:#fff}
+.shard h3{margin:0 0 2px;font-size:15px}
+.shard .docs{margin:0 0 10px;color:#42564b;font-size:13px}
+.shard ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.shard li{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-family:ui-monospace,Consolas,monospace}
+.pill{padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;font-family:inherit}
+.pill.PRIMARY{background:#588d68;color:#fff}
+.pill.SECONDARY{background:#e4eee0;color:#2f5a3f}
+.pill.UNREACHABLE,.pill.OTHER{background:#fff2e5;color:#853607}
+.shard.bad{border-color:#e0a36a}
+@media(max-width:720px){.kpis,.shard-grid,#cluster-status{padding-left:16px;padding-right:16px}}
